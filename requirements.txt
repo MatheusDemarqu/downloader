@@ -1,0 +1,16 @@
+# Interface
+customtkinter>=5.2.2
+Pillow>=10.0
+
+# Download de vídeos. O extra [default] inclui o yt-dlp-ejs, que o YouTube exige
+# (junto com o Deno — veja o README).
+yt-dlp[default]>=2025.11.12
+
+# Download de imagens
+gallery-dl>=1.29
+requests>=2.31
+flask>=3.0  # só para a versão site (server.py)
+beautifulsoup4>=4.12
+
+# Só para gerar o .exe (não é necessário para rodar o programa)
+pyinstaller>=6.0
