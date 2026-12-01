@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baixador de Mídia</title>
+<style>
+:root{--bg:#14171c;--panel:#1d2128;--line:#2e343e;--tx:#e9eaee;--mut:#8d95a3;--ac:#8b9cff;--ok:#6fd3a0;--er:#ff7a7a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:48px 20px 80px}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.05;letter-spacing:-.03em;margin:0 0 6px;font-weight:700}
+.sub{color:var(--mut);margin:0 0 28px;max-width:56ch}
+.box{display:flex;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}
+.box:focus-within{border-color:var(--ac)}
+#url{flex:1;min-width:0;background:none;border:0;color:var(--tx);font:inherit;padding:10px 12px;outline:0}
+button,select{font:inherit;color:var(--tx);border-radius:10px;border:1px solid var(--line);background:#262b34;padding:9px 14px;cursor:pointer}
+button:hover{background:#2e3440}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.go{background:var(--ac);border-color:var(--ac);color:#10131a;font-weight:700}.go:hover{background:#a3b0ff}.go:disabled{opacity:.6}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 2px}
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tabs button{border:0;border-radius:0;background:none;padding:8px 18px}.tabs .on{background:var(--ac);color:#10131a;font-weight:600}
+label{display:inline-flex;gap:7px;align-items:center;color:var(--mut)}
+h2{font-size:1.1rem;margin:36px 0 10px}
+.job{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center}
+.job b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.job .meta{color:var(--mut);font-size:.9rem;grid-column:1}
+.job .meta.done{color:var(--ok)}.job .meta.err{color:var(--er)}.job .act{grid-row:1/4;grid-column:2}
+.bar{grid-column:1;height:5px;border-radius:5px;background:#2a2f38;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ac);transition:width .3s}
+a.btn{display:inline-block;text-decoration:none;color:#10131a;background:var(--ok);border-radius:10px;padding:9px 16px;font-weight:600}
+.empty{color:var(--mut);padding:20px 0}
+dialog{width:min(860px,94vw);max-height:88vh;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:0;overflow:hidden}
+dialog::backdrop{background:#000a}dialog form{display:flex;flex-direction:column;max-height:88vh}
+.dh,.df{display:flex;gap:10px;align-items:center;padding:14px 18px}.dh{border-bottom:1px solid var(--line)}.df{border-top:1px solid var(--line);justify-content:flex-end}
+.dh span{margin-right:auto}.grid{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:16px 18px}
+.card{position:relative;border:2px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;aspect-ratio:1;background:#0d0f13}
+.card.on{border-color:var(--ac)}.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card input{position:absolute;top:8px;left:8px;width:18px;height:18px;accent-color:var(--ac)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--er);color:#190606;padding:10px 18px;border-radius:10px;font-weight:600;max-width:90vw;display:none}
+@media(max-width:560px){.box{flex-wrap:wrap}.box .go{flex:1}.job{grid-template-columns:1fr}.job .act{grid-row:auto;grid-column:1}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Baixe vídeos e imagens de um link</h1>
+  <p class="sub">YouTube, X/Twitter, TikTok e Instagram. Cole o link, escolha o que quer e salve o arquivo.</p>
+
+  <div class="box">
+    <input id="url" type="url" placeholder="Cole o link aqui (vários links: separe com espaço)" autocomplete="off">
+    <button id="paste" type="button">Colar</button>
+    <button id="go" class="go" type="button">Baixar</button>
+  </div>
+
+  <div class="row">
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-m="video" role="tab">Vídeo</button>
+      <button class="tab" data-m="image" role="tab">Imagens</button>
+    </div>
+    <span class="row" id="vopts" style="margin:0">
+      <select id="q" aria-label="Qualidade"><option>Melhor disponível</option><option>1080p</option><option>720p</option><option>480p</option></select>
+      <label><input type="checkbox" id="a"> Só áudio (MP3)</label>
+      <label><input type="checkbox" id="p"> Playlist do YouTube</label>
+    </span>
+    <label id="iopts" hidden><input type="checkbox" id="sel" checked> Escolher imagens antes de baixar</label>
+    <label>Login <select id="c" aria-label="Cookies do navegador"><option>Nenhum</option><option>firefox</option><option>chrome</option><option>edge</option><option>brave</option></select></label>
+  </div>
+
+  <h2>Downloads</h2>
+  <div id="list"><p class="empty">Nenhum download ainda. Cole um link e clique em Baixar.</p></div>
+</main>
+
+<dialog id="dlg"><form method="dialog">
+  <div class="dh"><span id="cnt"></span><button type="button" id="all">Marcar todas</button><button type="button" id="none">Desmarcar</button></div>
+  <div class="grid" id="grid"></div>
+  <div class="df"><button value="cancel">Cancelar</button><button id="ok" class="go" value="ok">Baixar selecionadas</button></div>
+</form></dialog>
+<div id="toast" role="alert"></div>
+
+<script>
+const $=s=>document.querySelector(s), H={'Content-Type':'application/json'};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let mode='video';
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',5000)}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{mode=b.dataset.m;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  $('#vopts').hidden=mode!=='video';$('#iopts').hidden=mode==='video'});
+$('#paste').onclick=async()=>{try{$('#url').value=(await navigator.clipboard.readText()).replace(/\s+/g,' ').trim()}
+  catch{toast('Não consegui ler a área de transferência. Use Ctrl+V no campo.')}};
+$('#url').addEventListener('keydown',e=>e.key==='Enter'&&go());
+$('#go').onclick=go;
+
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:H,body:JSON.stringify(b)});return[r.ok,await r.json()]}
+async function go(){
+  const url=$('#url').value.trim();
+  if(!/https?:\/\//i.test(url))return toast('Cole um link completo, começando com http:// ou https://');
+  const body={url,mode,quality:$('#q').value,audio_only:$('#a').checked,playlist:$('#p').checked,cookies_browser:$('#c').value};
+  if(mode==='image'&&$('#sel').checked&&!/\s/.test(url)){
+    $('#go').disabled=true;$('#go').textContent='Procurando…';
+    const[ok,d]=await post('/api/scan',body);
+    $('#go').disabled=false;$('#go').textContent='Baixar';
+    if(!ok)return toast(d.error);
+    if(d.items.length>1&&!d.direct){const sel=await pick(d.items);if(!sel)return;body.items=sel}
+    else body.items=d.items;
+  }
+  const[ok,d]=await post('/api/jobs',body);
+  if(!ok)return toast(d.error);
+  $('#url').value='';refresh();
+}
+
+function pick(items){return new Promise(res=>{
+  const dlg=$('#dlg'),grid=$('#grid');
+  grid.innerHTML=items.map((it,i)=>`<label class="card on"><input type="checkbox" checked data-i="${i}">
+    <img loading="lazy" alt="${esc(it.name)}" src="/api/thumb?url=${encodeURIComponent(it.url)}&ref=${encodeURIComponent(it.referer||'')}"></label>`).join('');
+  const boxes=[...grid.querySelectorAll('input')];
+  const upd=()=>{boxes.forEach(b=>b.parentElement.classList.toggle('on',b.checked));
+    const n=boxes.filter(b=>b.checked).length;$('#cnt').textContent=n+' de '+items.length+' selecionada(s)';$('#ok').disabled=!n};
+  boxes.forEach(b=>b.onchange=upd);
+  $('#all').onclick=()=>{boxes.forEach(b=>b.checked=true);upd()};
+  $('#none').onclick=()=>{boxes.forEach(b=>b.checked=false);upd()};
+  upd();
+  dlg.onclose=()=>res(dlg.returnValue==='ok'?boxes.filter(b=>b.checked).map(b=>items[b.dataset.i]):null);
+  dlg.showModal();
+})}
+
+const NAMES={youtube:'YouTube',twitter:'X / Twitter',tiktok:'TikTok',instagram:'Instagram',image:'Imagem',web:'Página web'};
+async function refresh(){
+  let jobs;try{jobs=await(await fetch('/api/jobs')).json()}catch{return}
+  if(!jobs.length)return;
+  $('#list').innerHTML=jobs.map(j=>{
+    const active=j.status==='Na fila'||j.status==='Baixando';
+    const cls=j.status==='Concluído'?'done':j.status==='Erro'?'err':'';
+    const act=active?`<button onclick="cancel(${j.id})">Cancelar</button>`
+      :j.ready?`<a class="btn" href="/api/jobs/${j.id}/file">Salvar</a>`:'';
+    return `<div class="job"><b>${esc(j.title||j.url)}</b><span class="act">${act}</span>
+      <span class="meta ${cls}">${NAMES[j.platform]||''}${j.mode==='image'?' (imagens)':''} — ${j.status}${j.message?': '+esc(j.message):''}</span>
+      ${active?`<div class="bar"><i style="width:${Math.round(j.progress*100)}%"></i></div>`:''}</div>`}).join('');
+}
+async function cancel(id){await fetch(`/api/jobs/${id}/cancel`,{method:'POST'});refresh()}
+setInterval(refresh,1000);refresh();
+</script>
+</body>
+</html>
