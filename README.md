@@ -102,6 +102,10 @@ O executável fica em `dist\BaixadorMidia.exe`.
 
 Mesma lógica do programa, com interface web (`server.py` + `web/index.html`):
 
+**Mais fácil:** dê dois cliques em `iniciar_site.bat`. Ele cria o ambiente, instala tudo, inicia o servidor e abre o navegador.
+
+Ou manualmente:
+
 ```powershell
 pip install -r requirements.txt
 python server.py
@@ -110,3 +114,5 @@ python server.py
 Abra http://127.0.0.1:5000. Os arquivos são baixados no computador que roda o servidor (pasta `downloads`) e o navegador mostra o botão **Salvar**. FFmpeg, Deno, cookies e limitações são os mesmos das seções acima.
 
 Por padrão só aceita acesso da própria máquina. Para outro computador da rede use `set HOST=0.0.0.0`; para publicar na internet, acrescente login, limite de uso e proteção contra SSRF antes (o servidor busca qualquer link que receber).
+
+**Docker / hospedagem:** há um `Dockerfile` pronto (já com FFmpeg e Deno). Atenção: YouTube e Instagram costumam bloquear IPs de servidores na nuvem; na sua própria máquina funciona muito melhor.
